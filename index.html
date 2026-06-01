@@ -673,6 +673,86 @@
         sel.appendChild(opt);
       });
     }
+
+    function openMonthModal(monthIndex) {
+      state.editingMonthIndex = monthIndex;
+      const student = getStudent(state.currentStudentId);
+      const isEdit  = monthIndex !== null;
+
+      document.getElementById('month-modal-title').textContent = isEdit ? 'Edit Month Scores' : 'Add Month Scores';
+      document.getElementById('month-modal-error').textContent = '';
+      populateMonthSelect();
+
+      const now = new Date();
+
+      if (isEdit) {
+        const entry = student.scores[monthIndex];
+        const [m, y] = entry.month.split(' ');
+        document.getElementById('month-select').value = m;
+        document.getElementById('year-input').value   = y;
+        SKILLS.forEach(skill => {
+          document.getElementById('score-' + skill).value = entry[skill];
+        });
+      } else {
+        document.getElementById('month-select').value = MONTH_NAMES[now.getMonth()];
+        document.getElementById('year-input').value   = now.getFullYear();
+        SKILLS.forEach(skill => {
+          document.getElementById('score-' + skill).value = '';
+        });
+      }
+
+      document.getElementById('modal-add-month').hidden = false;
+    }
+
+    document.getElementById('btn-add-month').addEventListener('click', () => openMonthModal(null));
+
+    document.getElementById('btn-month-cancel').addEventListener('click', () => {
+      document.getElementById('modal-add-month').hidden = true;
+    });
+
+    document.getElementById('btn-month-save').addEventListener('click', async () => {
+      const errEl      = document.getElementById('month-modal-error');
+      const month      = document.getElementById('month-select').value;
+      const year       = document.getElementById('year-input').value.trim();
+      const monthLabel = `${month} ${year}`;
+
+      if (!year || isNaN(Number(year))) { errEl.textContent = 'Please enter a valid year.'; return; }
+
+      const scoreValues = {};
+      for (const skill of SKILLS) {
+        const raw = document.getElementById('score-' + skill).value;
+        const num = Number(raw);
+        if (raw === '' || isNaN(num) || num < 0 || num > 100) {
+          errEl.textContent = `Please enter a valid score (0–100) for ${skill.charAt(0).toUpperCase() + skill.slice(1)}.`;
+          return;
+        }
+        scoreValues[skill] = num;
+      }
+
+      const student       = getStudent(state.currentStudentId);
+      const updatedScores = [...student.scores];
+      const entry         = { month: monthLabel, ...scoreValues };
+
+      if (state.editingMonthIndex !== null) {
+        updatedScores[state.editingMonthIndex] = entry;
+      } else {
+        if (updatedScores.find(s => s.month === monthLabel)) {
+          errEl.textContent = `Scores for ${monthLabel} already exist. Click a data point on the chart to edit.`;
+          return;
+        }
+        updatedScores.push(entry);
+      }
+
+      try {
+        await saveScores(state.currentStudentId, updatedScores);
+        student.scores = updatedScores;
+        document.getElementById('modal-add-month').hidden = true;
+        renderTeacherChart(student);
+      } catch (err) {
+        errEl.textContent = 'Failed to save scores. Please try again.';
+        console.error('saveScores error:', err);
+      }
+    });
   </script>
 </body>
 </html>
