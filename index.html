@@ -382,6 +382,80 @@
       studentChart:      null,
       editingMonthIndex: null
     };
+
+    // ── View switcher ──────────────────────────────────────────────────
+    function showView(viewId) {
+      ['view-landing', 'view-teacher', 'view-student'].forEach(id => {
+        document.getElementById(id).hidden = (id !== viewId);
+      });
+    }
+
+    // ── Landing → Teacher ─────────────────────────────────────────────
+    document.getElementById('btn-go-teacher').addEventListener('click', () => {
+      document.getElementById('landing-buttons').hidden = true;
+      document.getElementById('teacher-login-form').hidden = false;
+      document.getElementById('teacher-password-input').focus();
+    });
+
+    document.getElementById('btn-teacher-cancel').addEventListener('click', () => {
+      document.getElementById('teacher-login-form').hidden = true;
+      document.getElementById('landing-buttons').hidden = false;
+      document.getElementById('teacher-password-input').value = '';
+      document.getElementById('teacher-login-error').textContent = '';
+    });
+
+    document.getElementById('btn-teacher-login').addEventListener('click', handleTeacherLogin);
+    document.getElementById('teacher-password-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleTeacherLogin();
+    });
+
+    function handleTeacherLogin() {
+      const val = document.getElementById('teacher-password-input').value;
+      if (val === TEACHER_PASSWORD) {
+        document.getElementById('teacher-login-error').textContent = '';
+        document.getElementById('teacher-password-input').value = '';
+        document.getElementById('teacher-login-form').hidden = true;
+        document.getElementById('landing-buttons').hidden = false;
+        enterTeacherView();
+      } else {
+        document.getElementById('teacher-login-error').textContent = 'Incorrect password.';
+      }
+    }
+
+    function enterTeacherView() {
+      showView('view-teacher');
+      loadStudents();
+    }
+
+    // ── Landing → Student ─────────────────────────────────────────────
+    document.getElementById('btn-go-student').addEventListener('click', () => {
+      showView('view-student');
+    });
+
+    document.getElementById('btn-student-back').addEventListener('click', () => {
+      showView('view-landing');
+    });
+
+    // ── Logout ────────────────────────────────────────────────────────
+    document.getElementById('btn-teacher-logout').addEventListener('click', () => {
+      if (state.teacherChart) { state.teacherChart.destroy(); state.teacherChart = null; }
+      state.students = [];
+      state.currentStudentId = null;
+      showView('view-landing');
+    });
+
+    document.getElementById('btn-student-logout').addEventListener('click', () => {
+      if (state.studentChart) { state.studentChart.destroy(); state.studentChart = null; }
+      document.getElementById('student-login-panel').hidden = false;
+      document.getElementById('student-chart-panel').hidden = true;
+      document.getElementById('student-name-input').value = '';
+      document.getElementById('student-pin-input').value = '';
+      document.getElementById('student-error').textContent = '';
+      showView('view-landing');
+    });
+
+    // ── Placeholder (replaced in Task 4) ─────────────────────────────
+    function loadStudents() {}
   </script>
 </body>
 </html>
