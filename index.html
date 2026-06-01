@@ -519,25 +519,39 @@
         const tab = document.createElement('div');
         tab.className = 'tab' + (student.id === state.currentStudentId ? ' active' : '');
         tab.dataset.id = student.id;
-        tab.innerHTML = `<span>${student.name}</span><button class="tab-delete" aria-label="Remove ${student.name}">×</button>`;
 
-        tab.querySelector('span').addEventListener('click', () => selectStudent(student.id));
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = student.name;
 
-        tab.querySelector('.tab-delete').addEventListener('click', async (e) => {
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'tab-delete';
+        deleteBtn.setAttribute('aria-label', `Remove ${student.name}`);
+        deleteBtn.textContent = '×';
+
+        tab.append(nameSpan, deleteBtn);
+
+        nameSpan.addEventListener('click', () => selectStudent(student.id));
+
+        deleteBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           if (!confirm(`Delete ${student.name}? This cannot be undone.`)) return;
-          await deleteStudentFromDb(student.id);
-          state.students = state.students.filter(s => s.id !== student.id);
-          if (state.currentStudentId === student.id) {
-            state.currentStudentId = null;
-            if (state.teacherChart) { state.teacherChart.destroy(); state.teacherChart = null; }
-          }
-          renderTabs();
-          if (state.students.length > 0) {
-            selectStudent(state.students[0].id);
-          } else {
-            document.getElementById('no-student-msg').hidden = false;
-            document.getElementById('student-content').hidden = true;
+          try {
+            await deleteStudentFromDb(student.id);
+            state.students = state.students.filter(s => s.id !== student.id);
+            if (state.currentStudentId === student.id) {
+              state.currentStudentId = null;
+              if (state.teacherChart) { state.teacherChart.destroy(); state.teacherChart = null; }
+            }
+            renderTabs();
+            if (state.students.length > 0) {
+              selectStudent(state.students[0].id);
+            } else {
+              document.getElementById('no-student-msg').hidden = false;
+              document.getElementById('student-content').hidden = true;
+            }
+          } catch (err) {
+            alert('Failed to delete student. Please try again.');
+            console.error('deleteStudentFromDb error:', err);
           }
         });
 
@@ -575,12 +589,17 @@
       if (!/^\d{4}$/.test(pin)) { errEl.textContent = 'PIN must be exactly 4 digits.'; return; }
 
       errEl.textContent = '';
-      const student = await saveNewStudent(name, pin);
-      state.students.push(student);
-      state.students.sort((a, b) => a.name.localeCompare(b.name));
-      document.getElementById('modal-add-student').hidden = true;
-      renderTabs();
-      selectStudent(student.id);
+      try {
+        const student = await saveNewStudent(name, pin);
+        state.students.push(student);
+        state.students.sort((a, b) => a.name.localeCompare(b.name));
+        document.getElementById('modal-add-student').hidden = true;
+        renderTabs();
+        selectStudent(student.id);
+      } catch (err) {
+        errEl.textContent = 'Failed to save student. Please try again.';
+        console.error('saveNewStudent error:', err);
+      }
     });
 
     // ── Placeholder (replaced in Task 6) ─────────────────────────────
