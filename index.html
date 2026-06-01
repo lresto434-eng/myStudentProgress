@@ -410,7 +410,7 @@
     });
 
     function handleTeacherLogin() {
-      const val = document.getElementById('teacher-password-input').value;
+      const val = document.getElementById('teacher-password-input').value.trim();
       if (val === TEACHER_PASSWORD) {
         document.getElementById('teacher-login-error').textContent = '';
         document.getElementById('teacher-password-input').value = '';
@@ -433,6 +433,7 @@
     });
 
     document.getElementById('btn-student-back').addEventListener('click', () => {
+      resetStudentView();
       showView('view-landing');
     });
 
@@ -441,16 +442,21 @@
       if (state.teacherChart) { state.teacherChart.destroy(); state.teacherChart = null; }
       state.students = [];
       state.currentStudentId = null;
+      state.editingMonthIndex = null;
       showView('view-landing');
     });
 
-    document.getElementById('btn-student-logout').addEventListener('click', () => {
+    function resetStudentView() {
       if (state.studentChart) { state.studentChart.destroy(); state.studentChart = null; }
       document.getElementById('student-login-panel').hidden = false;
       document.getElementById('student-chart-panel').hidden = true;
       document.getElementById('student-name-input').value = '';
       document.getElementById('student-pin-input').value = '';
       document.getElementById('student-error').textContent = '';
+    }
+
+    document.getElementById('btn-student-logout').addEventListener('click', () => {
+      resetStudentView();
       showView('view-landing');
     });
 
