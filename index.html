@@ -510,9 +510,80 @@
       });
     }
 
-    // ── Placeholders (replaced in Tasks 5 and 6) ─────────────────────
-    function renderTabs() {}
-    function selectStudent(id) {}
+    function renderTabs() {
+      const tabBar = document.getElementById('tab-bar');
+      tabBar.querySelectorAll('.tab').forEach(t => t.remove());
+      const addBtn = document.getElementById('btn-add-student');
+
+      state.students.forEach(student => {
+        const tab = document.createElement('div');
+        tab.className = 'tab' + (student.id === state.currentStudentId ? ' active' : '');
+        tab.dataset.id = student.id;
+        tab.innerHTML = `<span>${student.name}</span><button class="tab-delete" aria-label="Remove ${student.name}">×</button>`;
+
+        tab.querySelector('span').addEventListener('click', () => selectStudent(student.id));
+
+        tab.querySelector('.tab-delete').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!confirm(`Delete ${student.name}? This cannot be undone.`)) return;
+          await deleteStudentFromDb(student.id);
+          state.students = state.students.filter(s => s.id !== student.id);
+          if (state.currentStudentId === student.id) {
+            state.currentStudentId = null;
+            if (state.teacherChart) { state.teacherChart.destroy(); state.teacherChart = null; }
+          }
+          renderTabs();
+          if (state.students.length > 0) {
+            selectStudent(state.students[0].id);
+          } else {
+            document.getElementById('no-student-msg').hidden = false;
+            document.getElementById('student-content').hidden = true;
+          }
+        });
+
+        tabBar.insertBefore(tab, addBtn);
+      });
+    }
+
+    function selectStudent(studentId) {
+      state.currentStudentId = studentId;
+      renderTabs();
+      const student = getStudent(studentId);
+      document.getElementById('no-student-msg').hidden = true;
+      document.getElementById('student-content').hidden = false;
+      document.getElementById('panel-student-name').textContent = student.name;
+      renderTeacherChart(student);
+    }
+
+    document.getElementById('btn-add-student').addEventListener('click', () => {
+      document.getElementById('new-student-name').value = '';
+      document.getElementById('new-student-pin').value = '';
+      document.getElementById('add-student-error').textContent = '';
+      document.getElementById('modal-add-student').hidden = false;
+    });
+
+    document.getElementById('btn-add-student-cancel').addEventListener('click', () => {
+      document.getElementById('modal-add-student').hidden = true;
+    });
+
+    document.getElementById('btn-add-student-save').addEventListener('click', async () => {
+      const name  = document.getElementById('new-student-name').value.trim();
+      const pin   = document.getElementById('new-student-pin').value.trim();
+      const errEl = document.getElementById('add-student-error');
+
+      if (!name)                 { errEl.textContent = 'Please enter a name.'; return; }
+      if (!/^\d{4}$/.test(pin)) { errEl.textContent = 'PIN must be exactly 4 digits.'; return; }
+
+      errEl.textContent = '';
+      const student = await saveNewStudent(name, pin);
+      state.students.push(student);
+      state.students.sort((a, b) => a.name.localeCompare(b.name));
+      document.getElementById('modal-add-student').hidden = true;
+      renderTabs();
+      selectStudent(student.id);
+    });
+
+    // ── Placeholder (replaced in Task 6) ─────────────────────────────
     function renderTeacherChart(student) {}
   </script>
 </body>
