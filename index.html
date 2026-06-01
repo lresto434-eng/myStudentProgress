@@ -282,12 +282,12 @@
     <div class="modal">
       <h3>Add New Student</h3>
       <div class="form-group">
-        <label>Student Name</label>
+        <label for="new-student-name">Student Name</label>
         <input type="text" id="new-student-name" placeholder="e.g. Maria Lopez" />
       </div>
       <div class="form-group">
-        <label>4-Digit PIN</label>
-        <input type="text" id="new-student-pin" placeholder="e.g. 1234" maxlength="4" inputmode="numeric" />
+        <label for="new-student-pin">4-Digit PIN</label>
+        <input type="password" id="new-student-pin" placeholder="e.g. 1234" maxlength="4" inputmode="numeric" />
       </div>
       <div id="add-student-error" class="error-msg"></div>
       <div class="modal-actions">
@@ -302,37 +302,37 @@
     <div class="modal">
       <h3 id="month-modal-title">Add Month Scores</h3>
       <div class="form-group">
-        <label>Month</label>
+        <label for="month-select">Month</label>
         <select id="month-select"></select>
       </div>
       <div class="form-group">
-        <label>Year</label>
+        <label for="year-input">Year</label>
         <input type="number" id="year-input" min="2020" max="2035" />
       </div>
       <div class="skill-inputs">
         <div class="form-group">
-          <label>Reading (0–100)</label>
-          <input type="number" id="score-reading" min="0" max="100" />
+          <label for="score-reading">Reading (0–100)</label>
+          <input type="number" id="score-reading" min="0" max="100" step="1" />
         </div>
         <div class="form-group">
-          <label>Writing (0–100)</label>
-          <input type="number" id="score-writing" min="0" max="100" />
+          <label for="score-writing">Writing (0–100)</label>
+          <input type="number" id="score-writing" min="0" max="100" step="1" />
         </div>
         <div class="form-group">
-          <label>Speaking (0–100)</label>
-          <input type="number" id="score-speaking" min="0" max="100" />
+          <label for="score-speaking">Speaking (0–100)</label>
+          <input type="number" id="score-speaking" min="0" max="100" step="1" />
         </div>
         <div class="form-group">
-          <label>Listening (0–100)</label>
-          <input type="number" id="score-listening" min="0" max="100" />
+          <label for="score-listening">Listening (0–100)</label>
+          <input type="number" id="score-listening" min="0" max="100" step="1" />
         </div>
         <div class="form-group">
-          <label>Grammar (0–100)</label>
-          <input type="number" id="score-grammar" min="0" max="100" />
+          <label for="score-grammar">Grammar (0–100)</label>
+          <input type="number" id="score-grammar" min="0" max="100" step="1" />
         </div>
         <div class="form-group">
-          <label>Vocabulary (0–100)</label>
-          <input type="number" id="score-vocabulary" min="0" max="100" />
+          <label for="score-vocabulary">Vocabulary (0–100)</label>
+          <input type="number" id="score-vocabulary" min="0" max="100" step="1" />
         </div>
       </div>
       <div id="month-modal-error" class="error-msg"></div>
@@ -358,8 +358,9 @@
     const TEACHER_PASSWORD = "changeme123"; // ← change this to your own password
 
     // ══ FIREBASE ════════════════════════════════════════════════════
-    firebase.initializeApp(FIREBASE_CONFIG);
-    const db = firebase.firestore();
+    const _firebaseReady = FIREBASE_CONFIG.apiKey !== "PASTE_YOUR_API_KEY";
+    if (_firebaseReady) firebase.initializeApp(FIREBASE_CONFIG);
+    const db = _firebaseReady ? firebase.firestore() : null;
 
     // ══ CONSTANTS ════════════════════════════════════════════════════
     const SKILL_COLORS = {
