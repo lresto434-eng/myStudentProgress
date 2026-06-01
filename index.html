@@ -753,6 +753,62 @@
         console.error('saveScores error:', err);
       }
     });
+
+    // ── Student login ─────────────────────────────────────────────
+    document.getElementById('btn-student-login').addEventListener('click', handleStudentLogin);
+    document.getElementById('student-pin-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleStudentLogin();
+    });
+
+    async function handleStudentLogin() {
+      if (!db) {
+        document.getElementById('student-error').textContent = 'Firebase not configured. Contact your teacher.';
+        return;
+      }
+      const name  = document.getElementById('student-name-input').value.trim().toLowerCase();
+      const pin   = document.getElementById('student-pin-input').value.trim();
+      const errEl = document.getElementById('student-error');
+      errEl.textContent = '';
+
+      if (!name || !pin) { errEl.textContent = 'Please enter your name and PIN.'; return; }
+
+      try {
+        const snapshot = await db.collection('students').get();
+        const match = snapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() }))
+          .find(s => s.name.trim().toLowerCase() === name && s.pin === pin);
+
+        if (!match) {
+          errEl.textContent = 'Name or PIN not found. Check with your teacher.';
+          return;
+        }
+
+        document.getElementById('student-chart-name').textContent = match.name + '’s Progress';
+        document.getElementById('student-login-panel').hidden = true;
+        document.getElementById('student-chart-panel').hidden = false;
+        renderStudentChart(match);
+      } catch (err) {
+        errEl.textContent = 'Login failed. Please check your connection and try again.';
+        console.error('handleStudentLogin error:', err);
+      }
+    }
+
+    function renderStudentChart(student) {
+      if (state.studentChart) { state.studentChart.destroy(); state.studentChart = null; }
+
+      const canvas = document.getElementById('student-chart');
+      if (!student.scores || student.scores.length === 0) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      state.studentChart = new Chart(canvas, {
+        type: 'line',
+        data: buildChartData(student),
+        options: buildChartOptions()
+      });
+    }
   </script>
 </body>
 </html>
