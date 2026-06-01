@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Progress Tracker</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+    }
+
+    /* ── Landing ── */
+    #view-landing {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 24px;
+    }
+    #view-landing h1 { font-size: 2rem; color: #1e293b; }
+    #view-landing p  { color: #64748b; font-size: 1rem; }
+    .landing-buttons { display: flex; gap: 16px; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary   { background: #3b82f6; color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-sm { padding: 6px 14px; font-size: 0.85rem; }
+
+    /* ── App header ── */
+    .app-header {
+      background: #1e293b;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .app-header h1 { font-size: 1.2rem; }
+
+    /* ── Teacher view ── */
+    #view-teacher { display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* ── Tab bar ── */
+    #tab-bar {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0 16px;
+      overflow-x: auto;
+      gap: 4px;
+    }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      color: #64748b;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+    .tab.active { border-bottom-color: #3b82f6; color: #3b82f6; }
+    .tab-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #94a3b8;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .tab-delete:hover { color: #ef4444; }
+    #btn-add-student { margin-left: 8px; white-space: nowrap; }
+
+    /* ── Student panel ── */
+    #student-panel {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-toolbar h2 { font-size: 1.3rem; color: #1e293b; }
+    .chart-container {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      position: relative;
+      height: 420px;
+    }
+    #no-student-msg {
+      text-align: center;
+      color: #94a3b8;
+      padding: 60px 0;
+      font-size: 1.1rem;
+    }
+
+    /* ── Student view ── */
+    #view-student { display: flex; flex-direction: column; min-height: 100vh; }
+    #student-login-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 20px;
+      padding: 40px;
+    }
+    #student-login-panel h2 { font-size: 1.5rem; color: #1e293b; }
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+    }
+    .login-form input {
+      padding: 12px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+    .login-form input:focus { border-color: #3b82f6; }
+    #student-chart-panel { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* ── Modals ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h3 { font-size: 1.2rem; color: #1e293b; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.9rem; font-weight: 500; color: #374151; }
+    .form-group input, .form-group select {
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #3b82f6; }
+    .skill-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    .error-msg { color: #ef4444; font-size: 0.85rem; }
+
+    /* ── Teacher login form on landing ── */
+    #teacher-login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 300px;
+    }
+    #teacher-login-form input {
+      padding: 12px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+    #teacher-login-form input:focus { border-color: #3b82f6; }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ══ LANDING VIEW ══ -->
+  <div id="view-landing">
+    <h1>English Progress Tracker</h1>
+    <p>Track your students' language skills over time</p>
+    <div class="landing-buttons" id="landing-buttons">
+      <button class="btn btn-primary"   id="btn-go-teacher">I'm the Teacher</button>
+      <button class="btn btn-secondary" id="btn-go-student">I'm a Student</button>
+    </div>
+    <div id="teacher-login-form" hidden>
+      <input type="password" id="teacher-password-input" placeholder="Enter teacher password" />
+      <div id="teacher-login-error" class="error-msg"></div>
+      <button class="btn btn-primary"   id="btn-teacher-login">Login</button>
+      <button class="btn btn-secondary" id="btn-teacher-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ══ TEACHER VIEW ══ -->
+  <div id="view-teacher" hidden>
+    <div class="app-header">
+      <h1>English Progress Tracker</h1>
+      <button class="btn btn-secondary btn-sm" id="btn-teacher-logout">Logout</button>
+    </div>
+    <div id="tab-bar">
+      <!-- tabs injected here -->
+      <button class="btn btn-primary btn-sm" id="btn-add-student">+ Add Student</button>
+    </div>
+    <div id="student-panel">
+      <div id="no-student-msg">No students yet. Add a student to get started.</div>
+      <div id="student-content" hidden>
+        <div class="panel-toolbar">
+          <h2 id="panel-student-name"></h2>
+          <button class="btn btn-primary btn-sm" id="btn-add-month">+ Add Month</button>
+        </div>
+        <div class="chart-container">
+          <canvas id="teacher-chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ STUDENT VIEW ══ -->
+  <div id="view-student" hidden>
+    <div class="app-header">
+      <h1>My Progress</h1>
+      <button class="btn btn-secondary btn-sm" id="btn-student-logout">Logout</button>
+    </div>
+    <div id="student-login-panel">
+      <h2>Student Login</h2>
+      <div class="login-form">
+        <input type="text"     id="student-name-input" placeholder="Your name" />
+        <input type="password" id="student-pin-input"  placeholder="4-digit PIN" maxlength="4" inputmode="numeric" />
+        <div id="student-error" class="error-msg"></div>
+        <button class="btn btn-primary"   id="btn-student-login">View My Progress</button>
+        <button class="btn btn-secondary" id="btn-student-back">Back</button>
+      </div>
+    </div>
+    <div id="student-chart-panel" hidden>
+      <div class="panel-toolbar">
+        <h2 id="student-chart-name"></h2>
+      </div>
+      <div class="chart-container">
+        <canvas id="student-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: Add Student ══ -->
+  <div id="modal-add-student" class="modal-backdrop" hidden>
+    <div class="modal">
+      <h3>Add New Student</h3>
+      <div class="form-group">
+        <label>Student Name</label>
+        <input type="text" id="new-student-name" placeholder="e.g. Maria Lopez" />
+      </div>
+      <div class="form-group">
+        <label>4-Digit PIN</label>
+        <input type="text" id="new-student-pin" placeholder="e.g. 1234" maxlength="4" inputmode="numeric" />
+      </div>
+      <div id="add-student-error" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btn-add-student-cancel">Cancel</button>
+        <button class="btn btn-primary"   id="btn-add-student-save">Add Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: Add / Edit Month Scores ══ -->
+  <div id="modal-add-month" class="modal-backdrop" hidden>
+    <div class="modal">
+      <h3 id="month-modal-title">Add Month Scores</h3>
+      <div class="form-group">
+        <label>Month</label>
+        <select id="month-select"></select>
+      </div>
+      <div class="form-group">
+        <label>Year</label>
+        <input type="number" id="year-input" min="2020" max="2035" />
+      </div>
+      <div class="skill-inputs">
+        <div class="form-group">
+          <label>Reading (0–100)</label>
+          <input type="number" id="score-reading" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Writing (0–100)</label>
+          <input type="number" id="score-writing" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Speaking (0–100)</label>
+          <input type="number" id="score-speaking" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Listening (0–100)</label>
+          <input type="number" id="score-listening" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Grammar (0–100)</label>
+          <input type="number" id="score-grammar" min="0" max="100" />
+        </div>
+        <div class="form-group">
+          <label>Vocabulary (0–100)</label>
+          <input type="number" id="score-vocabulary" min="0" max="100" />
+        </div>
+      </div>
+      <div id="month-modal-error" class="error-msg"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btn-month-cancel">Cancel</button>
+        <button class="btn btn-primary"   id="btn-month-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ══ CONFIGURATION ══════════════════════════════════════════════
+    // Paste your Firebase config here after completing Firebase setup
+    const FIREBASE_CONFIG = {
+      apiKey:            "PASTE_YOUR_API_KEY",
+      authDomain:        "PASTE_YOUR_AUTH_DOMAIN",
+      projectId:         "PASTE_YOUR_PROJECT_ID",
+      storageBucket:     "PASTE_YOUR_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_YOUR_SENDER_ID",
+      appId:             "PASTE_YOUR_APP_ID"
+    };
+
+    const TEACHER_PASSWORD = "changeme123"; // ← change this to your own password
+
+    // ══ FIREBASE ════════════════════════════════════════════════════
+    firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.firestore();
+
+    // ══ CONSTANTS ════════════════════════════════════════════════════
+    const SKILL_COLORS = {
+      reading:    '#3b82f6',
+      writing:    '#22c55e',
+      speaking:   '#f97316',
+      listening:  '#a855f7',
+      grammar:    '#ef4444',
+      vocabulary: '#14b8a6'
+    };
+    const SKILLS      = Object.keys(SKILL_COLORS);
+    const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    // ══ STATE ════════════════════════════════════════════════════════
+    const state = {
+      students:          [],
+      currentStudentId:  null,
+      teacherChart:      null,
+      studentChart:      null,
+      editingMonthIndex: null
+    };
+  </script>
+</body>
+</html>
