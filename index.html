@@ -460,8 +460,49 @@
       showView('view-landing');
     });
 
-    // ── Placeholder (replaced in Task 4) ─────────────────────────────
-    function loadStudents() {}
+    // ── Firestore helpers ─────────────────────────────────────────────
+    async function loadStudents() {
+      const snapshot = await db.collection('students').orderBy('name').get();
+      state.students = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      renderTabs();
+      if (state.students.length > 0) {
+        selectStudent(state.students[0].id);
+      } else {
+        document.getElementById('no-student-msg').hidden = false;
+        document.getElementById('student-content').hidden = true;
+      }
+    }
+
+    async function saveNewStudent(name, pin) {
+      const ref = await db.collection('students').add({ name, pin, scores: [] });
+      return { id: ref.id, name, pin, scores: [] };
+    }
+
+    async function deleteStudentFromDb(studentId) {
+      await db.collection('students').doc(studentId).delete();
+    }
+
+    async function saveScores(studentId, scores) {
+      await db.collection('students').doc(studentId).update({ scores });
+    }
+
+    function getStudent(studentId) {
+      return state.students.find(s => s.id === studentId);
+    }
+
+    function sortScores(scores) {
+      return [...scores].sort((a, b) => {
+        const [aM, aY] = a.month.split(' ');
+        const [bM, bY] = b.month.split(' ');
+        if (Number(aY) !== Number(bY)) return Number(aY) - Number(bY);
+        return MONTH_NAMES.indexOf(aM) - MONTH_NAMES.indexOf(bM);
+      });
+    }
+
+    // ── Placeholders (replaced in Tasks 5 and 6) ─────────────────────
+    function renderTabs() {}
+    function selectStudent(id) {}
+    function renderTeacherChart(student) {}
   </script>
 </body>
 </html>
