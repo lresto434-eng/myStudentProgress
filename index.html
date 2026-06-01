@@ -602,8 +602,77 @@
       }
     });
 
-    // ── Placeholder (replaced in Task 6) ─────────────────────────────
-    function renderTeacherChart(student) {}
+    function buildChartData(student) {
+      const sorted = sortScores(student.scores);
+      const labels = sorted.map(s => s.month);
+      const datasets = SKILLS.map(skill => ({
+        label: skill.charAt(0).toUpperCase() + skill.slice(1),
+        data: sorted.map(s => s[skill]),
+        borderColor: SKILL_COLORS[skill],
+        backgroundColor: SKILL_COLORS[skill] + '22',
+        tension: 0.4,
+        pointRadius: 5,
+        pointHoverRadius: 8,
+        fill: false
+      }));
+      return { labels, datasets };
+    }
+
+    function buildChartOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: { enabled: true }
+        },
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            ticks: { stepSize: 10, callback: v => v + '%' },
+            grid: { color: '#f1f5f9' }
+          },
+          x: { grid: { color: '#f1f5f9' } }
+        }
+      };
+    }
+
+    function renderTeacherChart(student) {
+      if (state.teacherChart) { state.teacherChart.destroy(); state.teacherChart = null; }
+
+      const canvas = document.getElementById('teacher-chart');
+      canvas.onclick = null;
+
+      if (!student.scores || student.scores.length === 0) return;
+
+      state.teacherChart = new Chart(canvas, {
+        type: 'line',
+        data: buildChartData(student),
+        options: buildChartOptions()
+      });
+
+      canvas.onclick = (evt) => {
+        const points = state.teacherChart.getElementsAtEventForMode(evt, 'nearest', { intersect: false }, false);
+        if (!points.length) return;
+        const sorted       = sortScores(student.scores);
+        const clickedMonth = sorted[points[0].index].month;
+        const origIdx      = student.scores.findIndex(s => s.month === clickedMonth);
+        openMonthModal(origIdx);
+      };
+    }
+
+    function populateMonthSelect() {
+      const sel = document.getElementById('month-select');
+      sel.innerHTML = '';
+      MONTH_NAMES.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+    }
   </script>
 </body>
 </html>
