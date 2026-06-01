@@ -462,14 +462,25 @@
 
     // ── Firestore helpers ─────────────────────────────────────────────
     async function loadStudents() {
-      const snapshot = await db.collection('students').orderBy('name').get();
-      state.students = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      renderTabs();
-      if (state.students.length > 0) {
-        selectStudent(state.students[0].id);
-      } else {
+      if (!db) {
+        document.getElementById('no-student-msg').textContent = 'Firebase not configured. Paste your Firebase config into index.html.';
+        return;
+      }
+      try {
+        const snapshot = await db.collection('students').orderBy('name').get();
+        state.students = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderTabs();
+        if (state.students.length > 0) {
+          selectStudent(state.students[0].id);
+        } else {
+          document.getElementById('no-student-msg').hidden = false;
+          document.getElementById('student-content').hidden = true;
+        }
+      } catch (err) {
+        document.getElementById('no-student-msg').textContent = 'Failed to load students. Check your Firebase config and Firestore rules.';
         document.getElementById('no-student-msg').hidden = false;
         document.getElementById('student-content').hidden = true;
+        console.error('loadStudents error:', err);
       }
     }
 
